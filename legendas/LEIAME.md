@@ -4,7 +4,8 @@ Você fala em português e a plateia lê, no telão, a tradução em espanhol la
 esperado é de 1 a 2 segundos. O valor real aparece no painel como "Atraso mediano".
 
 Tudo roda no **Google Chrome do computador** (Windows, Mac ou Linux; versão 138 ou mais nova).
-Não há servidor: a página reconhece a sua voz, manda o texto para o Claude e desenha as legendas.
+A página reconhece a sua voz, traduz e desenha as legendas. Os participantes também podem acompanhar
+**no próprio celular**, com a opção de ouvir a tradução em espanhol (veja "Celulares da plateia").
 
 ## Antes da primeira vez
 
@@ -21,7 +22,7 @@ A chave e as configurações ficam salvas só neste navegador.
 
 ## No dia
 
-O painel mostra **4 passos de preparação** no topo. Cada um fica verde quando está pronto:
+O painel mostra **5 passos de preparação** no topo. Cada um fica verde quando está pronto:
 
 1. **Microfone.** O sistema usa o microfone padrão do computador e mostra o nome dele e o nível do
    sinal. O ideal é um microfone de lapela ou headset, ou uma saída da mesa de som ligada por uma
@@ -29,11 +30,13 @@ O painel mostra **4 passos de preparação** no topo. Cada um fica verde quando 
    Se não chegar som por 20 s, o painel avisa.
 2. **Tradutor.** O passo fica verde quando o tradutor do Chrome está baixado. Se aparecer
    **Baixar**, clique uma vez, com internet.
-3. **Telão de legendas.** Clique em **Abrir**, arraste a janela para o telão ou TV e dê
+3. **Telão.** Clique em **Abrir**, arraste a janela para o telão ou TV e dê
    **duplo clique** (ou tecle **F**) para entrar em tela cheia. Antes de começar, o telão mostra uma
    tela de espera com o título da palestra.
 4. **Faixa nos slides.** Clique em **Abrir**. A faixa fica sempre por cima, inclusive do PowerPoint
    e do Google Slides em tela cheia. Arraste-a para a base do projetor; o Chrome lembra a posição.
+5. **Celulares.** Fica verde quando a transmissão para os celulares está no ar e mostra quantos
+   celulares estão conectados. O botão **QR code** abre o código para a plateia escanear.
 
 Use **Texto de exemplo** para ajustar o tamanho da letra e o número de linhas sem precisar falar.
 Depois, clique em **Iniciar legendas** (ou tecle **Espaço**).
@@ -51,6 +54,7 @@ Depois, clique em **Iniciar legendas** (ou tecle **Espaço**).
 | Esc | limpar a tela (por exemplo, numa troca de assunto) |
 | P | abrir o telão |
 | B | abrir a faixa sobre os slides |
+| Q | mostrar ou esconder o QR code grande no telão |
 | F ou duplo clique (no telão) | tela cheia |
 
 Em **Configurações → Legenda na tela** você ajusta:
@@ -61,6 +65,40 @@ Em **Configurações → Legenda na tela** você ajusta:
 - posição: no centro, que é visível por cima das cabeças, ou embaixo.
 
 Ao final, **Transcrição** salva tudo o que foi dito, em português e em espanhol, num arquivo `.txt`.
+
+## Celulares da plateia
+
+Cada participante pode acompanhar no próprio celular, sem instalar nada:
+
+1. **Mostre o QR code.** Ele aparece sozinho na tela de espera do telão. Durante a palestra, tecle
+   **Q** (ou passo 5 → **QR code** → **Mostrar QR no telão**) para exibi-lo grande; tecle **Q** de novo
+   para voltar às legendas. Na janela do QR code também dá para **copiar o link** e mandar por
+   WhatsApp.
+2. **O participante escaneia com a câmera.** Abre uma página em espanhol com as legendas ao vivo:
+   - mesmas frases do telão, uma linha por pausa, com a frase atual em destaque;
+   - dá para rolar e reler o que já foi dito;
+   - letra maior ou menor (**A−** / **A+**) e tema claro ou escuro.
+3. **Áudio em espanhol.** O botão **Escuchar en español** faz o próprio celular ler em voz alta cada
+   frase traduzida, com a voz em espanhol do aparelho (de preferência latino-americana). Com fone de
+   ouvido, funciona como uma tradução simultânea. Se a voz atrasar mais de duas frases, ela pula para
+   a mais recente para não ficar para trás.
+4. **Google Tradutor.** O botão **Google** explica como usar o app do Google Tradutor
+   (**Tradução ao vivo**, Português → Español) e abre o app. Nesse modo é o próprio app que escuta a
+   sala e fala a tradução no fone, com a voz do Google. O Google não permite colocar o tradutor dele
+   dentro de outra página, por isso ele abre no app.
+
+Como o texto chega aos celulares:
+- **Caminho:** o notebook envia as legendas pela internet, por dois servidores públicos gratuitos
+  (HiveMQ e EMQX); se um cair, o outro segue.
+- **Segurança:** cada mensagem é **assinada** por este computador, e os celulares descartam qualquer
+  texto que não tenha essa assinatura. Ninguém da plateia consegue colocar frases falsas na tela dos
+  outros.
+- **Sala:** o QR code é sempre o mesmo neste navegador. Para trocar, use Configurações → **Criar sala
+  nova**.
+- **Desligar:** em Configurações → **Transmitir as legendas para os celulares**. Ao desligar, os
+  celulares mostram "Transmisión finalizada".
+- **Rede:** algumas redes Wi-Fi bloqueiam as portas usadas por esses servidores. Se o passo 5 não
+  ficar verde no local, peça aos participantes que usem os dados móveis do celular.
 
 ## Ensaio obrigatório (15 minutos, no local se possível)
 
@@ -75,6 +113,21 @@ Ao final, **Transcrição** salva tudo o que foi dito, em português e em espanh
 - [ ] Ver no painel o **Atraso mediano** e o **Custo da sessão**.
 - [ ] Com **Texto de exemplo** ligado, ler as legendas do fundo da sala e ajustar **tamanho** e **linhas** em Configurações.
 - [ ] Desligar a internet por um momento e ver o tradutor offline assumir (aparece "Chrome" no painel).
+- [ ] Escanear o QR code com o próprio celular, tocar em **Escuchar en español** com fone e conferir
+  que as legendas e o áudio chegam. Confira também que o passo 5 fica verde na rede Wi-Fi do local.
+
+## Se ficar parado em "Pedindo o microfone" ou "Ligando a voz"
+
+O painel diz o que está faltando:
+- **"Pedindo o microfone":** o Chrome está esperando você clicar em **Permitir**. Se o aviso sumiu,
+  clique no ícone do microfone (ou do cadeado) na barra de endereço e libere o microfone.
+- **"Voz sem resposta":** o reconhecimento de voz do Chrome não começou em 8 s. O painel tenta de novo
+  sozinho. Confira:
+  - se você está no **Google Chrome** (Brave, Opera, Firefox e Chromium não têm esse recurso);
+  - se a internet está funcionando, porque o reconhecimento do Chrome precisa dela;
+  - se o microfone está liberado para o site.
+- **Celular:** no celular, o painel não usa o medidor de nível, para não disputar o microfone com o
+  reconhecimento de voz. O painel foi feito para o computador.
 
 Quer testar o visual sem falar? Abra a página com `?demo=1` no fim do endereço. O português passa a
 ser simulado, mas a tradução é a de verdade. Com `?demo=1&motor=falso`, a tradução também é simulada.
@@ -91,5 +144,10 @@ ser simulado, mas a tradução é a de verdade. Com `?demo=1&motor=falso`, a tra
   provisória.
 - **Reserva:** quando o Claude falha, demora mais de 4 a 5 s ou recusa, aquele trecho é traduzido pelo
   Translator API do Chrome. Depois de 3 falhas seguidas, só o Chrome é usado por 30 s.
-- **Privacidade:** o áudio vai para o serviço de reconhecimento de voz do Google (via Chrome) e o texto
-  vai para a API da Anthropic.
+- **Celulares:** o notebook publica o estado do telão (as últimas frases) como mensagem MQTT retida e
+  assinada com ECDSA P-256; quem entra depois recebe o estado atual na hora. A página do participante
+  (`p/`) verifica a assinatura com a chave pública que vem no QR code. O áudio usa a síntese de voz do
+  próprio celular (`speechSynthesis`) e mantém a tela acesa enquanto toca.
+- **Privacidade:** o áudio vai para o serviço de reconhecimento de voz do Google (via Chrome). O texto
+  vai para a API da Anthropic (se você usar o Claude) e, com a transmissão ligada, para os servidores
+  públicos que levam as legendas aos celulares.

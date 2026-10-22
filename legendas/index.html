@@ -58,8 +58,9 @@ kbd{font-family:var(--ui);font-size:11px;font-weight:700;border:1px solid curren
 .painel{max-width:1440px;margin:0 auto;padding:24px 20px 28px;display:grid;gap:14px}
 
 /* Passos de preparação */
-.passos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media (max-width:1100px){.passos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.passos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:1250px){.passos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.passos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.passos{grid-template-columns:1fr}}
 .passo{display:flex;align-items:center;gap:11px;min-width:0;background:var(--sup);border:1px solid var(--linha);border-left:4px solid var(--prata);border-radius:10px;padding:10px 12px}
 .passo[data-e="ok"]{border-left-color:var(--ok)}
@@ -147,6 +148,16 @@ textarea{min-height:150px;resize:vertical;font-family:ui-monospace,Menlo,Consola
 .amostra input:focus-visible+span{outline:2px solid var(--branco);outline-offset:3px}
 output{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.5em}
 
+/* Diálogo do QR code */
+.dialogo{width:min(560px,calc(100% - 32px));border:1px solid var(--linha);border-radius:14px;background:var(--sup);color:var(--branco);padding:20px}
+.dialogo[open]{display:grid;gap:14px}
+.dialogo::backdrop{background:rgba(0,0,0,.6)}
+.dialogo h2{margin:0;font-size:18px;font-weight:800;font-stretch:88%}
+.qr-grande{justify-self:center;width:min(300px,70vw);aspect-ratio:1;background:#fff;border-radius:12px;padding:14px}
+.qr-grande svg{display:block;width:100%;height:100%}
+.qr-link{color:var(--ouro);font-size:13px;word-break:break-all}
+.dialogo-nota{margin:0;font-size:13.5px;line-height:1.45;color:var(--cinza)}
+
 .rodape{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--prata);font-size:13px}
 .rodape a{color:var(--ouro)}
 </style>
@@ -195,13 +206,18 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.5em}
     </div>
     <div class="passo" id="pProj" data-n="3" data-e="pendente">
       <span class="passo-n">3</span>
-      <div class="passo-txt"><b>Telão de legendas</b><small id="chkProj"></small></div>
-      <button class="btn mini" id="btnProjetor" type="button"><svg class="icone"><use href="#i-tela"/></svg><span class="rotulo">Abrir</span></button>
+      <div class="passo-txt"><b>Telão</b><small id="chkProj"></small></div>
+      <button class="btn mini" id="btnProjetor" type="button"><span class="rotulo">Abrir</span></button>
     </div>
     <div class="passo" id="pFaixa" data-n="4" data-e="pendente">
       <span class="passo-n">4</span>
       <div class="passo-txt"><b>Faixa nos slides</b><small id="chkFaixa"></small></div>
-      <button class="btn mini" id="btnFaixa" type="button"><svg class="icone"><use href="#i-faixa"/></svg><span class="rotulo">Abrir</span></button>
+      <button class="btn mini" id="btnFaixa" type="button"><span class="rotulo">Abrir</span></button>
+    </div>
+    <div class="passo" id="pCel" data-n="5" data-e="pendente">
+      <span class="passo-n">5</span>
+      <div class="passo-txt"><b>Celulares</b><small id="chkCel">Preparando…</small></div>
+      <button class="btn mini" id="btnQr" type="button" disabled><span class="rotulo">QR code</span></button>
     </div>
   </section>
 
@@ -317,6 +333,14 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.5em}
       </section>
 
       <section class="grupo">
+        <h3>Celulares da plateia</h3>
+        <label class="check"><input type="checkbox" id="cfgTransmitir"> Transmitir as legendas para os celulares (pela internet)</label>
+        <small>Quem escanear o QR code lê as legendas no celular e pode ouvir a tradução em espanhol. O texto passa por servidores públicos gratuitos (HiveMQ e EMQX). Cada mensagem é assinada por este computador, então ninguém consegue colocar texto falso nos celulares.</small>
+        <div class="linha"><button class="btn mini" id="btnNovaSala" type="button">Criar sala nova (novo QR code)</button></div>
+        <small id="celSala"></small>
+      </section>
+
+      <section class="grupo">
         <h3>Reconhecimento de voz</h3>
         <label class="check"><input type="checkbox" id="cfgFrases"> Reforçar nomes do glossário (se o Chrome suportar)</label>
         <label class="check"><input type="checkbox" id="cfgLocal"> Reconhecer no dispositivo, sem internet (se houver para pt-BR)</label>
@@ -325,11 +349,25 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.5em}
     </div>
   </details>
 
+  <dialog class="dialogo" id="dlgQr" aria-labelledby="dlgQrTit">
+    <h2 id="dlgQrTit">Legendas e áudio no celular da plateia</h2>
+    <div class="qr-grande" id="qrPainel"></div>
+    <a class="qr-link" id="qrLink" target="_blank" rel="noopener"></a>
+    <div class="linha">
+      <button class="btn ouro" id="btnCopiar" type="button">Copiar link</button>
+      <button class="btn" id="btnQrTelao" type="button" aria-pressed="false">Mostrar QR no telão<kbd>Q</kbd></button>
+      <button class="btn" id="btnFecharQr" type="button">Fechar</button>
+    </div>
+    <p class="dialogo-nota">Quem escanear lê as legendas no próprio celular e pode tocar em <b>Escuchar</b> para ouvir a tradução em espanhol, com fone. A página também ensina a usar o app do <b>Google Tradutor</b> para a tradução simultânea em áudio com a voz do Google.</p>
+    <p class="dialogo-nota" id="qrServidores"></p>
+  </dialog>
+
   <footer class="rodape">
     <span><kbd>Espaço</kbd> iniciar/pausar</span>
     <span><kbd>Esc</kbd> limpar tela</span>
     <span><kbd>P</kbd> telão</span>
     <span><kbd>B</kbd> faixa sobre os slides</span>
+    <span><kbd>Q</kbd> QR code no telão</span>
     <span>No telão: duplo clique ou <kbd>F</kbd> = tela cheia</span>
     <a href="?demo=1">Modo demonstração</a>
   </footer>
@@ -448,12 +486,15 @@ const VERSAO_VISUAL = 3;
 const PADRAO = {
   modelo: 'chrome', escala: 1, linhasProj: 3, linhasFaixa: 2, fundo: 'carvao', cor: 'branco',
   titulo: 'Planeación de la Visión', posicao: 'centro', topo: true, linhaPorPausa: true, destaque: true,
-  pontuar: true, silencio: true, mostrarPt: false, frases: true, local: false,
+  pontuar: true, silencio: true, mostrarPt: false, frases: true, local: false, transmitir: true,
   glossario: GLOSSARIO_PADRAO, contexto: CONTEXTO_PADRAO, versaoGlossario: VERSAO_GLOSSARIO, versaoVisual: VERSAO_VISUAL,
 };
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
 const MOTOR_FALSO = params.get('motor') === 'falso';
+const BROKERS_TESTE = params.get('brokers') ? params.get('brokers').split(',').filter(Boolean) : null;
+// No celular, o medidor de nível disputaria o microfone com o reconhecimento de voz.
+const CELULAR = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.userAgentData?.mobile === true;
 
 const armazenar = {
   ler(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -492,6 +533,12 @@ const estado = {
   falhasSeguidas: 0, claudeForaAte: 0, claudeDesativado: false,
 };
 let proxId = 1;
+// Transmissão para os celulares da plateia (ver "Celulares da plateia").
+const transmissao = {
+  mod: null, conexoes: [], chave: null, sala: '', link: '', qrSvg: '', erro: '', iniciando: null,
+  seq: 0, sessao: Math.random().toString(36).slice(2, 8), presentes: new Map(), tEnvio: null, ultimoEnvio: 0,
+};
+estado.qrNoTelao = false;
 
 // ─────────────────────────────── Interface: status e avisos ───────────────────────────────
 function status(s, texto) {
@@ -567,6 +614,25 @@ const CSS_LEGENDA = `
 .cap.faixa .cap-selo,.cap.faixa .cap-ocioso h2,.cap.faixa .cap-ocioso p{display:none}
 .cap.faixa .cap-ocioso{background:none;padding:0}
 .cap.faixa .cap-mao{font-size:min(28cqh,6cqw);opacity:.8}
+.cap-ocioso-marca{display:flex;flex-direction:column;align-items:center;gap:2.4cqh;max-width:62cqw}
+.cap-qr-cartao{display:none;justify-items:center;align-content:center;gap:1.3cqh;padding:2.4cqh;border-radius:2cqh;background:#fff;
+  color:#1D1E21;text-align:center;font-family:"Archivo",system-ui,sans-serif}
+.cap-qr{width:30cqh;height:30cqh}
+.cap-qr svg{display:block;width:100%;height:100%}
+.cap-qr-cartao b{max-width:30cqh;font-size:3.1cqh;font-weight:800;font-stretch:85%;line-height:1.1}
+.cap-qr-cartao span{max-width:30cqh;font-size:2.4cqh;font-weight:600;line-height:1.15;color:#54565B}
+.cap.com-qr .cap-ocioso{flex-direction:row;gap:6cqw}
+.cap.com-qr .cap-ocioso .cap-qr-cartao{display:grid}
+.cap-qr-sobre{display:none;position:absolute;inset:var(--topo-h) 0 0 0;z-index:2;align-items:center;justify-content:center;gap:5cqw;
+  padding:4cqh 6cqw;background:var(--cap-bg,#1D1E21)}
+.cap.com-qr.qr-telao .cap-qr-sobre{display:flex}
+.cap-qr-sobre .cap-qr-cartao{display:grid}
+.cap-qr-sobre .cap-qr{width:56cqh;height:56cqh}
+.cap-qr-sobre .cap-qr-cartao b,.cap-qr-sobre .cap-qr-cartao span{max-width:56cqh}
+.cap-qr-chamada{max-width:36cqw;font-family:"Archivo",system-ui,sans-serif;font-stretch:80%;font-weight:800;font-size:6.4cqh;line-height:1.05;
+  text-transform:uppercase;color:var(--cap-fg,#fff)}
+.cap-qr-chamada span{display:block;margin-top:2cqh;font-family:"Caveat","Archivo",system-ui,sans-serif;font-weight:600;font-size:6cqh;
+  text-transform:none;color:var(--c-ouro)}
 @media (prefers-reduced-motion:reduce){.cap .novo,.cap.ao-vivo .cap-vivo i{animation:none}}
 `;
 const CSS_JANELA = `
@@ -596,8 +662,11 @@ function criarLegenda(doc, tipo) {
   cap.className = 'cap';
   cap.innerHTML = `
     <div class="cap-topo"><span class="cap-vivo"><i></i>Subtítulos en vivo</span><span class="cap-titulo"></span><span class="cap-nota">Traducción automática</span></div>
-    <div class="cap-ocioso">${SELO}<h2 class="cap-titulo-ocioso"></h2><div class="cap-mao">Subtítulos en español</div>
+    <div class="cap-ocioso"><div class="cap-ocioso-marca">${SELO}<h2 class="cap-titulo-ocioso"></h2><div class="cap-mao">Subtítulos en español</div>
       <p>La traducción aparecerá aquí mientras el conferencista habla.</p></div>
+      <div class="cap-qr-cartao"><div class="cap-qr"></div><b>En tu celular</b><span>Subtítulos y traducción en audio</span></div></div>
+    <div class="cap-qr-sobre"><div class="cap-qr-chamada">Subtítulos y audio en tu celular<span>Escanea el código</span></div>
+      <div class="cap-qr-cartao"><div class="cap-qr"></div><b>Abre la cámara y apunta aquí</b><span>Subtítulos en vivo y traducción en audio</span></div></div>
     <div class="cap-area"><div class="cap-bloco"><div class="cap-pt" lang="pt-BR"></div><div class="cap-box"><div class="cap-es" lang="es"></div></div></div></div>`;
   const q = (s) => cap.querySelector(s);
   const sup = { tipo, doc, cap, pt: q('.cap-pt'), es: q('.cap-es'), titulo: q('.cap-titulo'), tituloOcioso: q('.cap-titulo-ocioso'), textos: new Map() };
@@ -618,6 +687,14 @@ function aplicarAparencia(sup) {
   c.classList.toggle('por-pausa', !!cfg.linhaPorPausa);
   c.classList.toggle('destaque', !!cfg.destaque);
   c.classList.toggle('tema-verde', cfg.fundo === 'verde');
+  const qr = !faixa && !!cfg.transmitir && !!transmissao.qrSvg;
+  c.classList.toggle('com-qr', qr);
+  c.classList.toggle('qr-telao', qr && estado.qrNoTelao);
+  if (qr) {
+    for (const el of c.querySelectorAll('.cap-qr')) {
+      if (el.dataset.link !== transmissao.link) { el.innerHTML = transmissao.qrSvg; el.dataset.link = transmissao.link; }
+    }
+  }
   sup.titulo.textContent = cfg.titulo;
   sup.tituloOcioso.textContent = cfg.titulo;
   if (sup.doc !== document) sup.doc.body.style.background = bg;
@@ -648,6 +725,7 @@ function desenharLegendas() {
   const ocioso = !lista.length && !estado.rodando;
   estado.ultimaMudanca = agora();
   for (const sup of superficies) desenharSuperficie(sup, lista, ultimoPt, ocioso);
+  publicarEstado();
 }
 function desenharSuperficie(sup, lista, ultimoPt, ocioso) {
   const d = sup.doc;
@@ -846,6 +924,7 @@ const passos = {
   trad: { el: $('pTrad'), txt: $('chkTrad'), btn: $('btnOffline') },
   proj: { el: $('pProj'), txt: $('chkProj'), btn: $('btnProjetor') },
   faixa: { el: $('pFaixa'), txt: $('chkFaixa'), btn: $('btnFaixa') },
+  cel: { el: $('pCel'), txt: $('chkCel'), btn: $('btnQr') },
 };
 function marcarPasso(nome, e, texto) {
   const p = passos[nome];
@@ -891,6 +970,18 @@ function atualizarPreparo() {
   marcarPasso('proj', proj ? 'ok' : 'pendente', proj ? 'Aberto · duplo clique: tela cheia' : 'Tela só de legendas');
   passos.faixa.btn.querySelector('.rotulo').textContent = faixa ? 'Mostrar' : 'Abrir';
   marcarPasso('faixa', faixa ? 'ok' : 'pendente', faixa ? 'Aberta · leve até a base' : 'Fica por cima dos slides');
+
+  // 5. Celulares da plateia
+  if (!cfg.transmitir) marcarPasso('cel', 'pendente', 'Desligado (Configurações)');
+  else if (transmissao.erro) marcarPasso('cel', 'erro', transmissao.erro);
+  else if (!transmissao.conexoes.length) marcarPasso('cel', 'pendente', 'Preparando…');
+  else if (transmissao.conexoes.some((c) => c.estado === 'conectado')) {
+    const n = contarPresentes();
+    marcarPasso('cel', 'ok', `Transmitindo · ${n} conectado${n === 1 ? '' : 's'}`);
+  } else if (transmissao.conexoes.some((c) => c.estado === 'conectando')) marcarPasso('cel', 'aviso', 'Conectando ao servidor…');
+  else marcarPasso('cel', 'erro', 'Sem conexão com os servidores');
+  passos.cel.btn.disabled = !transmissao.link;
+  atualizarDialogoQr();
   atualizarPainel();
 }
 async function vigiarPermissaoMic() {
@@ -1286,6 +1377,7 @@ const reconhecedor = {
   },
   parar() {
     clearInterval(this.vigia);
+    clearTimeout(this.tInicio);
     const r = this.rec;
     this.rec = null;
     if (r) { r.onend = null; try { r.stop(); } catch {} }
@@ -1303,17 +1395,37 @@ const reconhecedor = {
       try { r.phrases = termosDoGlossario().map((p) => new SpeechRecognitionPhrase(p, 3)); } catch { this.frasesOk = false; }
     }
     if (cfg.local && this.localOk && 'processLocally' in r) r.processLocally = true;
-    r.onstart = () => { this.ultimoEvento = agora(); status('ouvindo', 'Ao vivo'); };
+    // Se o Chrome não confirmar que começou a ouvir em 8 s, explica o que conferir e tenta de novo.
+    clearTimeout(this.tInicio);
+    this.tInicio = setTimeout(() => {
+      if (this.rec !== r || !estado.rodando) return;
+      this.semResposta = true;
+      status('erro', 'Voz sem resposta');
+      alerta('O reconhecimento de voz não respondeu. Confira: 1) se está no Google Chrome (Brave, Opera e Firefox não têm esse recurso); 2) se a internet está funcionando; 3) se o microfone está liberado para este site. Tentando de novo…');
+      try { r.abort(); } catch {}
+      setTimeout(() => { if (this.rec === r && estado.rodando) this._criar(); }, 1200);
+    }, 8000);
+    r.onstart = () => {
+      clearTimeout(this.tInicio);
+      if (this.semResposta) { this.semResposta = false; fecharAlerta(); }
+      this.ultimoEvento = agora();
+      status('ouvindo', 'Ao vivo');
+    };
     r.onresult = (e) => {
       this.ultimoEvento = agora();
       this.espera = 250;
+      if (this.falhasRede >= 3) fecharAlerta();
+      this.falhasRede = 0;
       const lista = Array.from(e.results, (res) => ({ texto: res[0].transcript, final: res.isFinal }));
       processarResultados(sessao, lista, e.resultIndex);
     };
     r.onerror = (e) => {
       console.warn('reconhecimento:', e.error, e.message);
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      if (e.error === 'not-allowed') {
         alerta('O Chrome não tem permissão para usar o microfone. Clique no ícone de cadeado da barra de endereço, permita o microfone e inicie de novo.');
+        pararTudo();
+      } else if (e.error === 'service-not-allowed') {
+        alerta('Este navegador não oferece o reconhecimento de voz do Google (acontece no Brave, no Chromium e em navegadores bloqueados pela empresa). Abra este site no Google Chrome.');
         pararTudo();
       } else if (e.error === 'phrases-not-supported') {
         this.frasesOk = false;
@@ -1321,8 +1433,10 @@ const reconhecedor = {
         this.localOk = false;
         alerta('Reconhecimento no dispositivo indisponível para pt-BR; usando o reconhecimento on-line.', 'info', 8000);
       } else if (e.error === 'network') {
+        this.falhasRede = (this.falhasRede || 0) + 1;
         status('reconectando', 'Sem rede, reconectando');
         this.espera = Math.min(this.espera * 2, 5000);
+        if (this.falhasRede === 3) alerta('Sem conexão com o serviço de voz do Google: o reconhecimento do Chrome precisa de internet. Confira a rede ou use o hotspot do celular. Continuo tentando…');
       } else if (e.error === 'audio-capture') {
         alerta('Nenhum microfone encontrado. Confira o microfone padrão do sistema.');
         this.espera = 2000;
@@ -1432,6 +1546,136 @@ const medidor = {
   },
 };
 
+// ─────────────────────────────── Celulares da plateia ───────────────────────────────
+// O notebook publica, assinado, o mesmo texto que o telão mostra; os celulares abrem p/ pelo QR code.
+function ligarTransmissao() {
+  if (!cfg.transmitir || transmissao.conexoes.length) return Promise.resolve();
+  if (transmissao.iniciando) return transmissao.iniciando;
+  transmissao.iniciando = (async () => {
+    try {
+      const m = transmissao.mod || (transmissao.mod = await import('./retransmissao.js'));
+      let sala = armazenar.ler('legendas.sala');
+      let chaves = null;
+      try { chaves = JSON.parse(armazenar.ler('legendas.chaves') || 'null'); } catch {}
+      if (!sala || !chaves?.pub || !chaves?.priv) {
+        sala = m.novaSala();
+        chaves = await m.gerarChaves();
+        armazenar.gravar('legendas.sala', sala);
+        armazenar.gravar('legendas.chaves', JSON.stringify(chaves));
+      }
+      transmissao.sala = sala;
+      transmissao.chave = await m.importarPrivada(chaves.priv);
+      const url = new URL('p/', location.href);
+      url.search = '';
+      url.hash = '';
+      url.searchParams.set('s', sala);
+      url.searchParams.set('k', chaves.pub);
+      if (BROKERS_TESTE) url.searchParams.set('b', BROKERS_TESTE.join(','));
+      transmissao.link = url.toString();
+      transmissao.qrSvg = await gerarQr(transmissao.link);
+      for (const endereco of BROKERS_TESTE || m.BROKERS_PADRAO) {
+        const c = new m.ConexaoMqtt(endereco, {
+          aoMudar: (e) => { if (e === 'conectado') publicarEstado(true); atualizarPreparo(); },
+          aoReceber: (t, texto) => registrarPresenca(texto),
+        });
+        c.assinar(m.topicoPresenca(sala));
+        c.ligar();
+        transmissao.conexoes.push(c);
+      }
+      transmissao.erro = '';
+      publicarEstado(true);
+    } catch (e) {
+      console.warn('transmissão', e);
+      transmissao.erro = 'Indisponível aqui (abra pelo site)';
+    } finally {
+      transmissao.iniciando = null;
+      superficies.forEach(aplicarAparencia);
+      atualizarPreparo();
+    }
+  })();
+  return transmissao.iniciando;
+}
+async function desligarTransmissao(apagarRetida = true) {
+  await transmissao.iniciando;
+  const m = transmissao.mod;
+  // Mensagem retida vazia: os celulares mostram "transmisión finalizada".
+  if (apagarRetida && m) for (const c of transmissao.conexoes) c.publicar(m.topicoEstado(transmissao.sala), '', true);
+  await new Promise((r) => setTimeout(r, 200));
+  for (const c of transmissao.conexoes) c.desligar();
+  transmissao.conexoes = [];
+  transmissao.presentes.clear();
+  clearTimeout(transmissao.tEnvio);
+  transmissao.tEnvio = null;
+  estado.qrNoTelao = false;
+  superficies.forEach(aplicarAparencia);
+  atualizarPreparo();
+}
+function publicarEstado(imediato = false) {
+  if (!transmissao.conexoes.length || !transmissao.chave) return;
+  if (transmissao.tEnvio) {
+    if (!imediato) return;
+    clearTimeout(transmissao.tEnvio);
+  }
+  const espera = imediato ? 0 : Math.max(0, 300 - (Date.now() - transmissao.ultimoEnvio));
+  transmissao.tEnvio = setTimeout(enviarEstado, espera);
+}
+async function enviarEstado() {
+  transmissao.tEnvio = null;
+  transmissao.ultimoEnvio = Date.now();
+  const m = transmissao.mod;
+  transmissao.seq = Math.max(transmissao.seq + 1, Date.now());
+  const segs = estado.trechos.slice(estado.limparDesde).filter((t) => t.es).slice(-12)
+    .map((t) => [t.id, textoExibido(t), t.esFinal ? 1 : 0]);
+  const d = JSON.stringify({ v: 1, q: transmissao.seq, t: Date.now(), se: transmissao.sessao, ti: cfg.titulo, ao: estado.rodando ? 1 : 0, s: segs });
+  try {
+    const msg = JSON.stringify({ d, s: await m.assinarTexto(transmissao.chave, d) });
+    for (const c of transmissao.conexoes) c.publicar(m.topicoEstado(transmissao.sala), msg, true);
+  } catch (e) { console.warn('envio para os celulares', e); }
+}
+// Sinal de vida a cada 15 s: os celulares sabem que o palestrante segue conectado.
+setInterval(() => publicarEstado(true), 15000);
+let preparoAgendado = null;
+function registrarPresenca(texto) {
+  try {
+    const id = JSON.parse(texto)?.i;
+    if (typeof id === 'string' && id.length <= 40) transmissao.presentes.set(id, Date.now());
+  } catch {}
+  if (!preparoAgendado) preparoAgendado = setTimeout(() => { preparoAgendado = null; atualizarPreparo(); }, 1500);
+}
+function contarPresentes() {
+  const limite = Date.now() - 75000;
+  for (const [id, t] of transmissao.presentes) if (t < limite) transmissao.presentes.delete(id);
+  return transmissao.presentes.size;
+}
+setInterval(() => { if (transmissao.conexoes.length) atualizarPreparo(); }, 10000);
+async function gerarQr(texto) {
+  const { default: qrcode } = await import('./qrcode.js');
+  const qr = qrcode(0, 'M');
+  qr.addData(texto);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+function atualizarDialogoQr() {
+  const painel = $('qrPainel');
+  if (transmissao.qrSvg && painel.dataset.link !== transmissao.link) {
+    painel.innerHTML = transmissao.qrSvg;
+    painel.dataset.link = transmissao.link;
+  }
+  $('qrLink').textContent = transmissao.link;
+  $('qrLink').href = transmissao.link || '#';
+  const nomes = { conectado: 'conectado', conectando: 'conectando…', erro: 'sem conexão', desligado: 'desligado' };
+  $('qrServidores').textContent = transmissao.conexoes.length
+    ? 'Servidores: ' + transmissao.conexoes.map((c) => `${new URL(c.url).hostname.replace(/^broker\./, '')} ${nomes[c.estado]}`).join(' · ')
+    : '';
+  $('btnQrTelao').setAttribute('aria-pressed', String(estado.qrNoTelao));
+  $('celSala').textContent = transmissao.sala ? `Sala atual: ${transmissao.sala}` : '';
+}
+function alternarQrTelao(ligar = !estado.qrNoTelao) {
+  estado.qrNoTelao = ligar && !!transmissao.qrSvg && !!cfg.transmitir;
+  superficies.forEach(aplicarAparencia);
+  atualizarDialogoQr();
+}
+
 // ─────────────────────────────── Iniciar / parar ───────────────────────────────
 function botaoIniciar(rodando) {
   const b = $('btnIniciar');
@@ -1464,10 +1708,19 @@ async function iniciarTudo() {
   }
   if (DEMO) { simulador.iniciar(); }
   else {
-    status('reconectando', 'Iniciando');
-    const ok = await medidor.iniciar();
-    if (!ok) { alerta('Não consegui acessar o microfone. Permita o microfone para este site (ícone na barra de endereço).'); pararTudo(); return; }
-    if (estado.rodando) reconhecedor.iniciar();
+    if (navigator.brave) alerta('O Brave não tem o reconhecimento de voz do Google. Abra este site no Google Chrome.');
+    status('reconectando', 'Pedindo o microfone');
+    let mostrouDica = false;
+    const dica = setTimeout(() => {
+      if (!estado.rodando || medidor.stream) return;
+      mostrouDica = true;
+      alerta('Clique em "Permitir" no aviso do Chrome para liberar o microfone. Se o aviso sumiu, clique no ícone do microfone (ou do cadeado) na barra de endereço.', 'info');
+    }, 2500);
+    const ok = CELULAR ? true : await medidor.iniciar();
+    clearTimeout(dica);
+    if (!ok) { alerta('Não consegui acessar o microfone. Permita o microfone para este site (ícone na barra de endereço) e inicie de novo.'); pararTudo(); return; }
+    if (mostrouDica) fecharAlerta();
+    if (estado.rodando) { status('reconectando', 'Ligando a voz'); reconhecedor.iniciar(); }
   }
   atualizar();
 }
@@ -1509,7 +1762,7 @@ function carregarFormulario() {
   $('cfgLinhasProj').value = cfg.linhasProj;
   $('cfgLinhasFaixa').value = cfg.linhasFaixa;
   $('cfgPosicao').value = cfg.posicao;
-  for (const id of ['LinhaPorPausa', 'Destaque', 'Pontuar', 'Topo', 'Silencio', 'MostrarPt', 'Frases', 'Local']) {
+  for (const id of ['LinhaPorPausa', 'Destaque', 'Pontuar', 'Topo', 'Silencio', 'MostrarPt', 'Frases', 'Local', 'Transmitir']) {
     $('cfg' + id).checked = !!cfg[id[0].toLowerCase() + id.slice(1)];
   }
   for (const nome of ['fundo', 'cor']) {
@@ -1544,6 +1797,18 @@ ligar('cfgSilencio', 'silencio');
 ligar('cfgMostrarPt', 'mostrarPt');
 ligar('cfgFrases', 'frases');
 ligar('cfgLocal', 'local');
+ligar('cfgTransmitir', 'transmitir');
+$('cfgTransmitir').addEventListener('change', () => (cfg.transmitir ? ligarTransmissao() : desligarTransmissao(true)));
+$('btnNovaSala').addEventListener('click', async () => {
+  if (!confirm('Criar uma sala nova? O QR code muda e quem já está conectado precisa escanear de novo.')) return;
+  await desligarTransmissao(true);
+  armazenar.gravar('legendas.sala', null);
+  armazenar.gravar('legendas.chaves', null);
+  transmissao.qrSvg = '';
+  transmissao.link = '';
+  transmissao.sala = '';
+  await ligarTransmissao();
+});
 ligar('cfgGlossario', 'glossario', String, 'input');
 ligar('cfgContexto', 'contexto', String, 'input');
 for (const nome of ['fundo', 'cor']) {
@@ -1625,12 +1890,25 @@ $('btnFaixa').addEventListener('click', abrirFaixa);
 $('btnLimpar').addEventListener('click', limparTela);
 $('btnExemplo').addEventListener('click', () => alternarExemplo());
 $('btnBaixar').addEventListener('click', baixarTranscricao);
+$('btnQr').addEventListener('click', () => { atualizarDialogoQr(); $('dlgQr').showModal(); });
+$('btnFecharQr').addEventListener('click', () => $('dlgQr').close());
+$('btnQrTelao').addEventListener('click', () => alternarQrTelao());
+$('btnCopiar').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(transmissao.link); alerta('Link copiado.', 'info', 3000); }
+  catch { prompt('Copie o link:', transmissao.link); }
+});
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input,textarea,select,button,summary') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'Space') { e.preventDefault(); estado.rodando ? pararTudo() : iniciarTudo(); }
+  // Atalhos valem mesmo com um botão em foco; só não interferem em campos de texto e na janela do QR.
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable],dialog')) return;
+  if (e.code === 'Space') {
+    if (e.target.closest('button,summary,a')) return; // o espaço já aciona o botão em foco
+    e.preventDefault();
+    estado.rodando ? pararTudo() : iniciarTudo();
+  }
   else if (e.key === 'Escape') limparTela();
   else if (e.key === 'p' || e.key === 'P') abrirProjetor();
   else if (e.key === 'b' || e.key === 'B') abrirFaixa();
+  else if (e.key === 'q' || e.key === 'Q') alternarQrTelao();
 });
 window.addEventListener('beforeunload', (e) => { if (estado.rodando) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1638,12 +1916,13 @@ carregarFormulario();
 verificarLocal();
 vigiarPermissaoMic();
 consultarChrome().then(() => prepararChrome(false));
+ligarTransmissao();
 if (chave && cfg.modelo !== 'chrome') carregarSDK();
 if (DEMO) alerta('Modo demonstração: o português é simulado (sem microfone).' + (MOTOR_FALSO ? ' A tradução também é simulada.' : ''), 'info');
 atualizar();
 
 // Ganchos para testes automatizados
-window.__legendas = { estado, falso, superficies, cfg, abrirProjetor, iniciarTudo, pararTudo, resultado, processarResultados, fimDeSessao, alternarExemplo };
+window.__legendas = { estado, falso, superficies, cfg, abrirProjetor, iniciarTudo, pararTudo, resultado, processarResultados, fimDeSessao, alternarExemplo, transmissao, alternarQrTelao };
 </script>
 </body>
 </html>
