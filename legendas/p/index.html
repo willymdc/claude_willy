@@ -10,6 +10,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Atkinson+Hyperlegible+Next:wght@400..800&family=Caveat:wght@600&display=swap">
+<script>
+// Antes de dibujar: tema guardado y si aparece la pantalla de entrada (así no parpadea).
+(() => {
+  const raiz = document.documentElement, q = new URLSearchParams(location.search);
+  let modo = null;
+  try {
+    modo = localStorage.getItem('lav.modo');
+    if (localStorage.getItem('lav.tema') === 'claro') raiz.dataset.tema = 'claro';
+  } catch {}
+  if (!q.get('s') || !q.get('k') || modo === 'leer') raiz.classList.add('sem-entrada');
+})();
+</script>
 <style>
 /* Paleta do material "Planeación de la Visión": dourado #DAAD28, grafite #54565B, prata #9FA1A3. */
 :root{
@@ -80,9 +92,13 @@ main{flex:1;display:flex;flex-direction:column}
 .barra{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--sup);border-top:1px solid var(--linha)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:0 16px;border-radius:12px;border:1px solid var(--linha);
   background:var(--fundo);color:var(--texto);font-family:var(--ui);font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;white-space:nowrap}
-.btn.audio{flex:1;background:var(--ouro);border-color:var(--ouro);color:var(--tinta)}
+.btn .rotulo{overflow:hidden;text-overflow:ellipsis}
+.barra .btn{padding:0 14px}
+.btn.audio{flex:1;min-width:0;background:var(--ouro);border-color:var(--ouro);color:var(--tinta)}
 .btn.audio[aria-pressed="true"]{background:#C2453A;border-color:#C2453A;color:#fff}
-.btn.quadrado{width:56px;padding:0}
+.btn.quadrado{flex:none;width:56px;padding:0}
+/* Celulares muy angostos (320 px): el botón de Google queda solo con el ícono. */
+@media (max-width:350px){.btn .so-largo{display:none}}
 .btn.ouro{background:var(--ouro);border-color:var(--ouro);color:var(--tinta)}
 
 .aviso{margin:0 12px 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--ouro);background:rgba(218,173,40,.12);font-family:var(--ui);font-size:14px}
@@ -99,6 +115,28 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .folha .linha .btn{flex:1}
 .folha small{font-family:var(--ui);font-size:13px;color:var(--prata)}
 .folha small a{color:var(--ouro)}
+
+/* Entrada: quien escanea el QR va directo a la traducción en audio. El celular solo deja sonar después de un toque. */
+.inicio{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:auto;
+  padding:max(24px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));background:var(--fundo);text-align:center}
+.sem-entrada .inicio{display:none}
+.inicio .selo{width:80px;height:80px;flex:none;color:var(--texto)}
+.inicio-rotulo{margin:6px 0 0;font-family:var(--ui);font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ouro)}
+.inicio h1{margin:0;max-width:18ch;font-family:var(--ui);font-stretch:78%;font-weight:800;font-size:29px;line-height:1.04;letter-spacing:.03em;text-transform:uppercase}
+.inicio .mao{font-family:"Caveat",var(--ui);font-weight:600;font-size:27px;line-height:1;color:var(--ouro)}
+.btn-grande{display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,380px);min-height:76px;margin-top:14px;padding:0 22px;
+  border:0;border-radius:18px;background:var(--ouro);color:var(--tinta);font-family:var(--ui);font-weight:800;font-size:22px;cursor:pointer;
+  animation:chama 2.2s ease-out infinite}
+.btn-grande .icone{width:1.45em;height:1.45em}
+@keyframes chama{0%{box-shadow:0 0 0 0 rgba(218,173,40,.45)}70%,100%{box-shadow:0 0 0 18px rgba(218,173,40,0)}}
+.inicio-dica{margin:0;max-width:30ch;font-family:var(--ui);font-size:16px;line-height:1.4;color:var(--texto-2)}
+.btn-texto{padding:12px 16px;border:0;background:none;color:var(--texto-2);font-family:var(--ui);font-weight:700;font-size:16px;
+  text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.inicio-estado{margin:8px 0 0;color:var(--texto-2)}
+.inicio-estado i{background:var(--prata)}
+.inicio-estado[data-e="vivo"] i,.inicio-estado[data-e="erro"] i{background:#E5483D}
+.inicio-estado[data-e="aviso"] i{background:var(--ouro)}
+@media (prefers-reduced-motion:reduce){.btn-grande,.estado[data-e="vivo"] i{animation:none}}
 </style>
 </head>
 <body>
@@ -107,7 +145,24 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <symbol id="i-parar" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-google" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.6 3 2.6 5.6 5.5 7M11 5c-.8 3.8-3.3 7-7 8.5"/><path d="M13 21l4-9 4 9M14.4 18h5.2"/></symbol>
   <symbol id="i-tema" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></symbol>
+  <symbol id="i-fone" viewBox="0 0 24 24"><path d="M3.5 16v-3.5a8.5 8.5 0 0 1 17 0V16"/><path d="M3.5 15h3a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-2-2zM20.5 15h-3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h1a2 2 0 0 0 2-2z"/></symbol>
 </svg>
+
+<section class="inicio" id="inicio" role="dialog" aria-modal="true" aria-labelledby="inicioTit" aria-describedby="inicioDica">
+  <svg class="selo" viewBox="0 0 120 120" aria-hidden="true">
+    <polygon points="60,5 107.6,32.5 107.6,87.5 60,115 12.4,87.5 12.4,32.5" fill="rgba(218,173,40,.1)" stroke="#DAAD28" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M28 84 L50 52 L60 66 L71 52 L92 84" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M71 52 V31 L86 37 L71 43" fill="#DAAD28" stroke="#DAAD28" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M22 84 H98" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+  </svg>
+  <p class="inicio-rotulo">Traducción simultánea</p>
+  <h1 id="inicioTit">Subtítulos en vivo</h1>
+  <div class="mao">del portugués al español</div>
+  <button class="btn-grande" id="btnEmpezar" type="button"><svg class="icone"><use href="#i-fone"/></svg>Escuchar en español</button>
+  <p class="inicio-dica" id="inicioDica">Toca una vez y escucha la traducción en tus audífonos. Los subtítulos también aparecen aquí.</p>
+  <button class="btn-texto" id="btnSoloLeer" type="button">Prefiero solo leer los subtítulos</button>
+  <p class="estado inicio-estado" id="inicioEstado" data-e="aviso"><i></i><span>Conectando…</span></p>
+</section>
 
 <header class="topo">
   <div class="topo-txt">
@@ -139,8 +194,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <p class="aviso" id="aviso" role="status" hidden></p>
 
 <footer class="barra">
-  <button class="btn audio" id="btnAudio" type="button" aria-pressed="false"><svg class="icone"><use href="#i-som"/></svg><span class="rotulo">Escuchar en español</span></button>
-  <button class="btn" id="btnGoogle" type="button"><svg class="icone"><use href="#i-google"/></svg>Google</button>
+  <button class="btn audio" id="btnAudio" type="button" aria-pressed="false" aria-label="Escuchar la traducción en español"><svg class="icone"><use href="#i-som"/></svg><span class="rotulo">Escuchar</span></button>
+  <button class="btn" id="btnGoogle" type="button" aria-label="Google Traductor"><svg class="icone"><use href="#i-google"/></svg><span class="so-largo">Google</span></button>
   <button class="btn quadrado" id="btnTema" type="button" aria-label="Cambiar entre tema claro y oscuro"><svg class="icone"><use href="#i-tema"/></svg></button>
 </footer>
 
@@ -197,9 +252,10 @@ function mostrarAviso(msg, ms = 6000) {
   if (ms) mostrarAviso.t = setTimeout(() => { el.hidden = true; }, ms);
 }
 function estadoTopo(e, texto) {
-  const el = $('estado');
-  el.dataset.e = e;
-  el.lastElementChild.textContent = texto;
+  for (const el of [$('estado'), $('inicioEstado')]) {
+    el.dataset.e = e;
+    el.lastElementChild.textContent = texto;
+  }
 }
 
 // ─── Subtítulos ───
@@ -317,6 +373,7 @@ async function recibir(topico, mensaje) {
   if (d.ti) {
     $('titulo').textContent = d.ti;
     $('vazioTitulo').textContent = d.ti;
+    $('inicioTit').textContent = d.ti;
     document.title = d.ti + ' · Subtítulos en vivo';
   }
   aplicarVentana(String(d.se || ''), Array.isArray(d.s) ? d.s : []);
@@ -340,12 +397,14 @@ function actualizarEstado() {
 
 async function iniciar() {
   if (!sala || !chaveTexto) {
+    cerrarEntrada();
     estadoTopo('erro', 'Enlace incompleto');
     $('vazioTxt').textContent = 'Escanea de nuevo el código QR que aparece en la pantalla de la charla.';
     return;
   }
   try { chave = await importarPublica(chaveTexto); }
   catch {
+    cerrarEntrada();
     estadoTopo('erro', 'Enlace inválido');
     $('vazioTxt').textContent = 'Este enlace no es válido. Escanea de nuevo el código QR de la pantalla.';
     return;
@@ -407,31 +466,66 @@ async function mantenerPantalla() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && audio.activo) mantenerPantalla();
 });
-$('btnAudio').addEventListener('click', () => {
+// Safari 17+: la página pide el modo «reproducción», como un reproductor de música, que el
+// interruptor de silencio del iPhone no calla.
+function modoReproduccion() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+}
+// Tiene que ocurrir dentro de un toque: así el celular deja sonar la página.
+function activarAudio() {
+  if (!('speechSynthesis' in window)) { mostrarAviso('Este navegador no puede leer en voz alta. Prueba con Chrome o Safari, o usa el botón «Google».'); return false; }
+  modoReproduccion();
+  audio.activo = true;
+  elegirVoz();
+  audio.gen++;
+  speechSynthesis.cancel();
+  audio.pendientes = 0;
+  decir('Audio activado.'); // dentro del toque: libera el audio en el iPhone
+  audio.ultimo = Math.max(-1, ...[...historial].filter(([, h]) => h.f).map(([k]) => k));
+  mantenerPantalla();
+  if (!audio.voz) mostrarAviso('No encontré una voz en español en este celular; se usará la voz predeterminada.');
+  else mostrarAviso('Usa audífonos y deja la pantalla encendida. ¿No escuchas nada? Sube el volumen y quita el modo silencio.', 9000);
+  pintarBotonAudio();
+  return true;
+}
+function desactivarAudio() {
+  audio.activo = false;
+  audio.gen++;
+  speechSynthesis.cancel();
+  audio.pendientes = 0;
+  audio.bloqueo?.release?.().catch(() => {});
+  audio.bloqueo = null;
+  pintarBotonAudio();
+}
+function pintarBotonAudio() {
   const b = $('btnAudio');
-  if (!audio.activo) {
-    if (!('speechSynthesis' in window)) { mostrarAviso('Este navegador no puede leer en voz alta. Prueba con Chrome o Safari, o usa el botón «Google».'); return; }
-    audio.activo = true;
-    elegirVoz();
-    audio.gen++;
-    speechSynthesis.cancel();
-    audio.pendientes = 0;
-    decir('Audio activado.'); // dentro del toque: libera el audio en el iPhone
-    audio.ultimo = Math.max(-1, ...[...historial].filter(([, h]) => h.f).map(([k]) => k));
-    mantenerPantalla();
-    if (!audio.voz) mostrarAviso('No encontré una voz en español en este celular; se usará la voz predeterminada.');
-    else mostrarAviso('Usa audífonos para no molestar a los demás. Deja la pantalla encendida.', 5000);
-  } else {
-    audio.activo = false;
-    audio.gen++;
-    speechSynthesis.cancel();
-    audio.pendientes = 0;
-    audio.bloqueo?.release?.().catch(() => {});
-    audio.bloqueo = null;
-  }
   b.setAttribute('aria-pressed', String(audio.activo));
   b.querySelector('use').setAttribute('href', audio.activo ? '#i-parar' : '#i-som');
-  b.querySelector('.rotulo').textContent = audio.activo ? 'Detener audio' : 'Escuchar en español';
+  b.querySelector('.rotulo').textContent = audio.activo ? 'Detener' : 'Escuchar';
+  b.setAttribute('aria-label', audio.activo ? 'Detener el audio' : 'Escuchar la traducción en español');
+}
+$('btnAudio').addEventListener('click', () => {
+  if (audio.activo) desactivarAudio();
+  else activarAudio();
+  guardar.gravar('lav.modo', audio.activo ? 'audio' : 'leer');
+});
+
+// ─── Entrada: quien escanea el QR va directo a la traducción en audio ───
+// Quien eligió solo leer no la vuelve a ver. Quien escucha la ve de nuevo al recargar,
+// porque el celular pide otro toque para dejar sonar la página.
+const fondo = [document.querySelector('.topo'), document.querySelector('main'), document.querySelector('.barra')];
+function cerrarEntrada() {
+  document.documentElement.classList.add('sem-entrada');
+  fondo.forEach((el) => { el.inert = false; });
+}
+if (!document.documentElement.classList.contains('sem-entrada')) fondo.forEach((el) => { el.inert = true; });
+$('btnEmpezar').addEventListener('click', () => {
+  if (activarAudio()) guardar.gravar('lav.modo', 'audio');
+  cerrarEntrada();
+});
+$('btnSoloLeer').addEventListener('click', () => {
+  guardar.gravar('lav.modo', 'leer');
+  cerrarEntrada();
 });
 
 // ─── Google Traductor (no se puede insertar en la página: se abre la app) ───

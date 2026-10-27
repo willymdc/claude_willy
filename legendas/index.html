@@ -335,7 +335,7 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.5em}
       <section class="grupo">
         <h3>Celulares da plateia</h3>
         <label class="check"><input type="checkbox" id="cfgTransmitir"> Transmitir as legendas para os celulares (pela internet)</label>
-        <small>Quem escanear o QR code lê as legendas no celular e pode ouvir a tradução em espanhol. O texto passa por servidores públicos gratuitos (HiveMQ e EMQX). Cada mensagem é assinada por este computador, então ninguém consegue colocar texto falso nos celulares.</small>
+        <small>Quem escanear o QR code cai direto na tradução em áudio: um toque em <b>Escuchar en español</b> e o celular fala a tradução no fone. As legendas também aparecem no celular. O texto passa por servidores públicos gratuitos (HiveMQ e EMQX). Cada mensagem é assinada por este computador, então ninguém consegue colocar texto falso nos celulares.</small>
         <div class="linha"><button class="btn mini" id="btnNovaSala" type="button">Criar sala nova (novo QR code)</button></div>
         <small id="celSala"></small>
       </section>
@@ -358,7 +358,7 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.5em}
       <button class="btn" id="btnQrTelao" type="button" aria-pressed="false">Mostrar QR no telão<kbd>Q</kbd></button>
       <button class="btn" id="btnFecharQr" type="button">Fechar</button>
     </div>
-    <p class="dialogo-nota">Quem escanear lê as legendas no próprio celular e pode tocar em <b>Escuchar</b> para ouvir a tradução em espanhol, com fone. A página também ensina a usar o app do <b>Google Tradutor</b> para a tradução simultânea em áudio com a voz do Google.</p>
+    <p class="dialogo-nota">Quem escanear cai direto na tradução simultânea: um toque em <b>Escuchar en español</b> e o celular fala a tradução no fone, enquanto as legendas aparecem na tela do celular. Quem preferir só ler toca em <b>Prefiero solo leer</b>. A página também ensina a usar o app do <b>Google Tradutor</b>, com a voz do Google.</p>
     <p class="dialogo-nota" id="qrServidores"></p>
   </dialog>
 
@@ -664,9 +664,9 @@ function criarLegenda(doc, tipo) {
     <div class="cap-topo"><span class="cap-vivo"><i></i>Subtítulos en vivo</span><span class="cap-titulo"></span><span class="cap-nota">Traducción automática</span></div>
     <div class="cap-ocioso"><div class="cap-ocioso-marca">${SELO}<h2 class="cap-titulo-ocioso"></h2><div class="cap-mao">Subtítulos en español</div>
       <p>La traducción aparecerá aquí mientras el conferencista habla.</p></div>
-      <div class="cap-qr-cartao"><div class="cap-qr"></div><b>En tu celular</b><span>Subtítulos y traducción en audio</span></div></div>
-    <div class="cap-qr-sobre"><div class="cap-qr-chamada">Subtítulos y audio en tu celular<span>Escanea el código</span></div>
-      <div class="cap-qr-cartao"><div class="cap-qr"></div><b>Abre la cámara y apunta aquí</b><span>Subtítulos en vivo y traducción en audio</span></div></div>
+      <div class="cap-qr-cartao"><div class="cap-qr"></div><b>En tu celular</b><span>Traducción en audio y subtítulos</span></div></div>
+    <div class="cap-qr-sobre"><div class="cap-qr-chamada">Traducción simultánea en tu celular<span>Escanea y ponte audífonos</span></div>
+      <div class="cap-qr-cartao"><div class="cap-qr"></div><b>Abre la cámara y apunta aquí</b><span>Traducción en audio y subtítulos en vivo</span></div></div>
     <div class="cap-area"><div class="cap-bloco"><div class="cap-pt" lang="pt-BR"></div><div class="cap-box"><div class="cap-es" lang="es"></div></div></div></div>`;
   const q = (s) => cap.querySelector(s);
   const sup = { tipo, doc, cap, pt: q('.cap-pt'), es: q('.cap-es'), titulo: q('.cap-titulo'), tituloOcioso: q('.cap-titulo-ocioso'), textos: new Map() };

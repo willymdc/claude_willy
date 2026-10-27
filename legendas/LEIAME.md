@@ -74,18 +74,24 @@ Cada participante pode acompanhar no próprio celular, sem instalar nada:
    **Q** (ou passo 5 → **QR code** → **Mostrar QR no telão**) para exibi-lo grande; tecle **Q** de novo
    para voltar às legendas. Na janela do QR code também dá para **copiar o link** e mandar por
    WhatsApp.
-2. **O participante escaneia com a câmera.** Abre uma página em espanhol com as legendas ao vivo:
+2. **O participante escaneia com a câmera e cai direto na tradução simultânea.** A página abre com
+   um botão grande, **Escuchar en español**. Com um toque, o próprio celular passa a falar no fone
+   cada frase traduzida, com a voz em espanhol do aparelho (de preferência latino-americana).
+   - **Por que um toque:** os celulares não deixam nenhum site tocar som sem um toque da pessoa.
+   - **Atraso:** se a voz ficar mais de duas frases atrás, ela pula para a mais recente.
+   - **Sem som:** a página lembra a pessoa de subir o volume e tirar o celular do modo silencioso.
+   - **Só ler:** quem preferir toca em **Prefiero solo leer los subtítulos**, e o celular lembra a
+     escolha.
+3. **Legendas no celular.** Com ou sem áudio, a página mostra as legendas ao vivo:
    - mesmas frases do telão, uma linha por pausa, com a frase atual em destaque;
    - dá para rolar e reler o que já foi dito;
-   - letra maior ou menor (**A−** / **A+**) e tema claro ou escuro.
-3. **Áudio em espanhol.** O botão **Escuchar en español** faz o próprio celular ler em voz alta cada
-   frase traduzida, com a voz em espanhol do aparelho (de preferência latino-americana). Com fone de
-   ouvido, funciona como uma tradução simultânea. Se a voz atrasar mais de duas frases, ela pula para
-   a mais recente para não ficar para trás.
+   - letra maior ou menor (**A−** / **A+**) e tema claro ou escuro;
+   - o botão de baixo liga e desliga o áudio a qualquer momento.
 4. **Google Tradutor.** O botão **Google** explica como usar o app do Google Tradutor
    (**Tradução ao vivo**, Português → Español) e abre o app. Nesse modo é o próprio app que escuta a
    sala e fala a tradução no fone, com a voz do Google. O Google não permite colocar o tradutor dele
-   dentro de outra página, por isso ele abre no app.
+   dentro de outra página nem oferece um link que abra direto a tradução ao vivo. Por isso a pessoa
+   escolhe o modo e os idiomas no próprio app.
 
 Como o texto chega aos celulares:
 - **Caminho:** o notebook envia as legendas pela internet, por dois servidores públicos gratuitos
@@ -114,7 +120,8 @@ Como o texto chega aos celulares:
 - [ ] Com **Texto de exemplo** ligado, ler as legendas do fundo da sala e ajustar **tamanho** e **linhas** em Configurações.
 - [ ] Desligar a internet por um momento e ver o tradutor offline assumir (aparece "Chrome" no painel).
 - [ ] Escanear o QR code com o próprio celular, tocar em **Escuchar en español** com fone e conferir
-  que as legendas e o áudio chegam. Confira também que o passo 5 fica verde na rede Wi-Fi do local.
+  que as legendas e o áudio chegam. Repita com o celular no modo silencioso (no iPhone, a chave
+  lateral). Confira também que o passo 5 fica verde na rede Wi-Fi do local.
 
 ## Se ficar parado em "Pedindo o microfone" ou "Ligando a voz"
 
@@ -147,7 +154,9 @@ ser simulado, mas a tradução é a de verdade. Com `?demo=1&motor=falso`, a tra
 - **Celulares:** o notebook publica o estado do telão (as últimas frases) como mensagem MQTT retida e
   assinada com ECDSA P-256; quem entra depois recebe o estado atual na hora. A página do participante
   (`p/`) verifica a assinatura com a chave pública que vem no QR code. O áudio usa a síntese de voz do
-  próprio celular (`speechSynthesis`) e mantém a tela acesa enquanto toca.
+  próprio celular (`speechSynthesis`) e mantém a tela acesa enquanto toca. A tela de entrada existe
+  porque os navegadores só liberam som depois de um toque; no Safari 17 ou mais novo, a página também
+  pede o modo de reprodução de áudio (`navigator.audioSession`).
 - **Privacidade:** o áudio vai para o serviço de reconhecimento de voz do Google (via Chrome). O texto
   vai para a API da Anthropic (se você usar o Claude) e, com a transmissão ligada, para os servidores
   públicos que levam as legendas aos celulares.
