@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:500;src:url(fonts/inter-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+@font-face{font-family:'JB';font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0c0e}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Inter',sans-serif;
+  background:radial-gradient(ellipse 80% 55% at 42% 48%,#2a2d33 0%,#16181b 55%,#0a0b0d 100%)}
+#c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+#hd{position:absolute;left:110px;top:250px;font:500 26px 'JB';letter-spacing:.16em;color:#7d828a}
+#hd b{color:#e9e6e1;font-weight:500}
+svg{position:absolute;left:0;top:0}
+.lb{position:absolute;left:0;top:0;width:250px;opacity:0}
+.lb .n{font:500 24px 'JB';color:var(--accent);letter-spacing:.06em}
+.lb .t{margin-top:6px;font:600 31px/1.05 'Inter';color:#f3f1ed;letter-spacing:-.01em}
+.lb .s{margin-top:8px;font:500 20px 'JB';color:#8b9098}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="hd"><b id="hdt"></b> / <span id="hds"></span></div>
+<svg width="1080" height="1920" viewBox="0 0 1080 1920" id="leads"></svg>
+<div id="labels"></div>
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const SPEC = __SPEC__;
+document.documentElement.style.setProperty('--accent', SPEC.accent);
+document.getElementById('hdt').textContent = SPEC.title.toUpperCase();
+document.getElementById('hds').textContent = SPEC.subtitle.toUpperCase();
+window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+let built; window.__hf.buildReady.breakdown = new Promise((r) => { built = r; });
+await Promise.all([document.fonts.load('700 230px Inter'), document.fonts.load('500 30px JB'), document.fonts.load('600 46px Inter'), document.fonts.load('500 40px Inter')]);
+const W = 1080, H = 1920;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const inOut3 = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const out3 = (x) => 1 - Math.pow(1 - x, 3);
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true });
+renderer.setSize(W, H, false); renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = .75;
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-6, 12, 8); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffd9c2, 1.2); rim.position.set(8, 4, -6); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x1a1b1e, .45));
+const camera = new THREE.PerspectiveCamera(26, W / H, .5, 200);
+camera.setViewOffset(W, H, 120, 0, W, H);
+
+// ------------------------------------------------------------ geometry helpers
+const PW = 4.4, PL = 6.6, PR = .1;           // book width, length, corner radius
+function rrShape(w, l, r, hole) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -l / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+  s.lineTo(x + w, y + l - r); s.absarc(x + w - r, y + l - r, r, 0, Math.PI / 2);
+  s.lineTo(x + r, y + l); s.absarc(x + r, y + l - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+  if (hole) s.holes.push(hole);
+  return s;
+}
+function rrPath(w, l, r) {
+  const p = new THREE.Path(); const x = -w / 2, y = -l / 2;
+  p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+  p.lineTo(x + w, y + l - r); p.absarc(x + w - r, y + l - r, r, 0, Math.PI / 2);
+  p.lineTo(x + r, y + l); p.absarc(x + r, y + l - r, r, Math.PI / 2, Math.PI);
+  p.lineTo(x, y + r); p.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+  return p;
+}
+function slab(w, l, r, t, mat, bevel = .025, hole) {
+  const g = new THREE.ExtrudeGeometry(rrShape(w, l, r, hole), { depth: t, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel * .8, bevelSegments: 4, curveSegments: 24 });
+  g.rotateX(-Math.PI / 2);            // extrude upward (+y); shape y -> -z
+  return new THREE.Mesh(g, mat);
+}
+function faceUV(mesh, w, l) {          // planar uv on top face so a texture spans the slab
+  const g = mesh.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / w + .5; uv[i * 2 + 1] = -p.getZ(i) / l + .5; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+const tex = (cw, ch, draw) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; draw(c.getContext('2d'), cw, ch); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ------------------------------------------------------------ parts: a Bible, bottom to top
+const parts = [];
+function part(y1) { const g = new THREE.Group(); g.userData.y1 = y1; scene.add(g); parts.push(g); return g; }
+const GOLD = SPEC.accent;
+const leather = (map) => new THREE.MeshPhysicalMaterial({ color: map ? 0xffffff : 0x3b1512, map: map || null, roughness: .62, metalness: .05, clearcoat: .35, clearcoatRoughness: .55 });
+const paperT = (heading, sub) => tex(660, 990, (x, w, h) => {
+  x.fillStyle = '#f3ead6'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#2b2622'; x.textAlign = 'center';
+  x.font = '700 40px Inter'; x.fillText(heading, w / 2, 110);
+  if (sub) { x.fillStyle = '#8a7f72'; x.font = '500 24px JB'; x.fillText(sub, w / 2, 150); }
+  x.fillStyle = 'rgba(60,52,46,.6)';
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 44; i++) {
+    const lw = 240 - ((i * 37) % 5 === 0 ? 90 : (i * 13) % 30);
+    x.fillRect(60 + c * 300, 200 + i * 17.5, lw, 6);
+  }
+  x.fillStyle = 'rgba(60,52,46,.25)'; x.fillRect(w / 2 - 1, 190, 2, 780);
+});
+const titleT = (big, small) => tex(660, 990, (x, w, h) => {
+  x.fillStyle = '#f3ead6'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(120,96,60,.5)'; x.lineWidth = 3; x.strokeRect(50, 50, w - 100, h - 100);
+  x.fillStyle = '#2b2622'; x.textAlign = 'center';
+  x.font = '700 58px Inter'; big.split(' ').forEach((s, i) => x.fillText(s.toUpperCase(), w / 2, 430 + i * 74));
+  x.fillStyle = '#8a7f72'; x.font = '500 28px JB'; x.fillText(small, w / 2, 620);
+});
+const coverT = tex(660, 990, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#4a1b16'); g.addColorStop(1, '#2c0f0c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * .12})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  x.strokeStyle = GOLD; x.lineWidth = 4; x.strokeRect(44, 44, w - 88, h - 88); x.lineWidth = 1.5; x.strokeRect(60, 60, w - 120, h - 120);
+  x.fillStyle = GOLD; x.textAlign = 'center';
+  x.font = '700 92px Inter'; x.fillText('BÍBLIA', w / 2, 420);
+  x.font = '500 34px JB'; x.fillText('S A G R A D A', w / 2, 480);
+  x.fillRect(w / 2 - 6, 560, 12, 120); x.fillRect(w / 2 - 44, 592, 88, 12);
+});
+const pageMat = (map) => new THREE.MeshStandardMaterial({ color: 0xffffff, map, roughness: .92 });
+const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe9dcc0, roughness: .95 });
+function block(th, map) {                      // page block: cream edges, a printed page on top
+  const g = new THREE.Group();
+  g.add(slab(PW - .16, PL - .14, PR, th, edgeMat, .01));
+  const top = slab(PW - .2, PL - .18, PR, .004, pageMat(map), 0); faceUV(top, PW - .2, PL - .18); top.position.y = th + .008; g.add(top);
+  return g;
+}
+function sheet(map) { const s = slab(PW - .18, PL - .16, PR, .02, pageMat(map), .004); faceUV(s, PW - .18, PL - .16); return s; }
+
+const back = part(0);       back.add(slab(PW, PL, PR, .14, leather(), .03));
+const ntBlock = part(1.25);  ntBlock.add(block(.34, paperT('MATEUS', 'capítulo 1')));
+const ntSheet = part(2.45);  ntSheet.add(sheet(titleT('Novo Testamento', '27 livros')));
+const atBlock = part(3.35); atBlock.add(block(.9, paperT('GÊNESIS', 'capítulo 1')));
+{ const rib = new THREE.Mesh(new THREE.BoxGeometry(.16, .012, 2.4), new THREE.MeshStandardMaterial({ color: 0x9c1c22, roughness: .6 })); rib.position.set(.6, .925, 1.3); atBlock.add(rib); }
+const atSheet = part(5.1);  atSheet.add(sheet(titleT('Antigo Testamento', '39 livros')));
+const cover = part(6.25);
+{ const c = slab(PW, PL, PR, .14, leather(coverT), .03); faceUV(c, PW, PL); cover.add(c); }
+
+// assembled heights (stacked) -> exploded heights
+const Y0 = [0, .14, .48, .5, 1.4, 1.42];
+const ORDER = [5, 4, 3, 2, 1, 0];                 // top layer leaves first
+const phone = new THREE.Group();
+parts.forEach(p => { scene.remove(p); phone.add(p); });
+scene.add(phone);
+phone.rotation.y = THREE.MathUtils.degToRad(-34);
+
+// ------------------------------------------------------------ labels
+const ANCHORS = [
+  [5, [PW / 2 - .02, .14, -1.7]],              // capa
+  [4, [PW / 2 - .1, .02, -1.0]],               // folha do AT
+  [3, [PW / 2 - .08, .55, -.2]],               // bloco do AT
+  [2, [PW / 2 - .1, .02, .5]],                 // folha do NT
+  [1, [PW / 2 - .08, .2, 1.2]],                // bloco do NT
+  [0, [PW / 2, .1, 2.1]],                      // contracapa
+];
+const L = SPEC.labels.map((lb, i) => ['', lb[0], lb[1] || '', ANCHORS[i][0], ANCHORS[i][1]]).filter(l => l[1]);
+const LX = 690; let LY = L.map((_, i) => 470 + i * 170);
+const leads = document.getElementById('leads'), lab = document.getElementById('labels');
+const NS = 'http://www.w3.org/2000/svg';
+const lineEls = [], dotEls = [], labEls = [];
+L.forEach(([n, t, s], i) => {
+  const ln = document.createElementNS(NS, 'polyline'); ln.setAttribute('fill', 'none'); ln.setAttribute('stroke', '#c9ccd1'); ln.setAttribute('stroke-width', '2'); ln.setAttribute('opacity', 0);
+  const dt = document.createElementNS(NS, 'circle'); dt.setAttribute('r', 6); dt.setAttribute('fill', SPEC.accent); dt.setAttribute('opacity', 0);
+  leads.appendChild(ln); leads.appendChild(dt); lineEls.push(ln); dotEls.push(dt);
+  const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<div class="n">${n}</div><div class="t">${t}</div><div class="s">${s}</div>`;
+  d.style.transform = `translate(${LX + 22}px,${LY[i] - 34}px)`; lab.appendChild(d); labEls.push(d);
+});
+const v = new THREE.Vector3();
+const proj = (obj, p) => { v.set(p[0], p[1], p[2]); obj.localToWorld(v); v.project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+
+// ------------------------------------------------------------ time
+const T_EX = .45, T_EXD = 1.25, T_LB = 1.05;
+function renderAt(t) {
+  parts.forEach((p, i) => {
+    const k = ORDER.indexOf(i);
+    const e = inOut3(clamp((t - T_EX - k * .07) / T_EXD, 0, 1));
+    p.position.y = Y0[i] + (p.userData.y1 - Y0[i]) * e;
+  });
+  // slow turntable + float
+  phone.rotation.y = THREE.MathUtils.degToRad(-33 + 10 * smooth(0, 4.2, t));
+  phone.rotation.x = THREE.MathUtils.degToRad(2 * Math.sin(t * 1.3));
+  phone.position.y = .05 * Math.sin(t * 1.7);
+  const ex = smooth(T_EX, T_EX + T_EXD + .3, t);
+  const look = new THREE.Vector3(0, .5 + 3.0 * ex, 0);
+  const dist = 50 + 10 * ex, el = THREE.MathUtils.degToRad(34 - 8 * ex);
+  camera.position.set(look.x + dist * Math.cos(el) * .22, look.y + dist * Math.sin(el), look.z + dist * Math.cos(el));
+  camera.lookAt(look.x, look.y, look.z);
+  camera.updateMatrixWorld(); phone.updateMatrixWorld(true);
+  renderer.render(scene, camera);
+  // leaders: dot on the part -> elbow -> label
+  L.forEach(([n, tt, s, pi, anchor], i) => {
+    const a = smooth(T_LB + i * .13, T_LB + i * .13 + .3, t);
+    const [ax, ay] = proj(parts[pi], anchor);
+    const ex2 = LX, ey = LY[i];
+    const mx = Math.max(ax + 40, ex2 - 90);
+    const pts = [[ax, ay], [mx, ey], [ex2, ey]];
+    const segs = [Math.hypot(pts[1][0] - ax, pts[1][1] - ay), ex2 - mx];
+    let rem = a * (segs[0] + segs[1]);
+    const out = [[ax, ay]];
+    if (rem <= segs[0]) out.push([ax + (pts[1][0] - ax) * rem / segs[0], ay + (pts[1][1] - ay) * rem / segs[0]]);
+    else { out.push(pts[1]); rem -= segs[0]; out.push([mx + rem, ey]); }
+    lineEls[i].setAttribute('points', out.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+    lineEls[i].setAttribute('opacity', a > 0 ? .85 : 0);
+    dotEls[i].setAttribute('cx', ax); dotEls[i].setAttribute('cy', ay); dotEls[i].setAttribute('opacity', a > 0 ? 1 : 0);
+    const la = smooth(T_LB + i * .13 + .18, T_LB + i * .13 + .45, t);
+    labEls[i].style.opacity = la;
+    labEls[i].style.transform = `translate(${LX + 22 + 18 * (1 - la)}px,${LY[i] - 34}px)`;
+  });
+}
+renderAt(3.4);
+{
+  const ys = L.map(([n, tt, ss, pi, anchor]) => proj(parts[pi], anchor)[1]);
+  const order = ys.map((y, i) => [y, i]).sort((a, b) => a[0] - b[0]);
+  let prev = -1e9; const GAP = 150; const out = [];
+  order.forEach(([y, i]) => { const yy = Math.max(y, prev + GAP); out[i] = yy; prev = yy; });
+  const over = Math.max(0, prev - 1330); LY = out.map(y => Math.max(400, y - over));
+  order.forEach(([y, i], k) => { labEls[i].querySelector('.n').textContent = String(k + 1).padStart(2, '0'); });
+}
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(window.__hfThreeTime || 0);
+built(true);
+</script>
+</div>
+</body></html>

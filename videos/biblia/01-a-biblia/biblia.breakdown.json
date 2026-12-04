@@ -1,0 +1,11 @@
+{
+  "title": "Bíblia", "subtitle": "Por dentro",
+  "labels": [["Bíblia", "66 livros · ~40 autores"],
+             ["Antigo Testamento", "39 livros · hebraico"],
+             ["Escrita", "c. 1400 a 430 a.C."],
+             ["Novo Testamento", "27 livros · grego"],
+             ["Escrita", "c. 50 a 95 d.C."],
+             ["~1.500 anos", "de Moisés a João"]],
+  "accent": "#D4A84B", "hold": 2.5,
+  "template": "template.html", "out": "01-a-biblia.mp4"
+}
